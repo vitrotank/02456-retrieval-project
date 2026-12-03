@@ -16,9 +16,10 @@ class DocumentDataset:
         return self.documents
 
 class DPRDataset(Dataset):
-    def __init__(self,split):
+    def __init__(self, split):
         self.questions = []
         self.texts = []
+        # from run 4 here self.pairs needs to be built
 
         for question, texts in zip(split["question"], split["text"]):
 
@@ -30,6 +31,8 @@ class DPRDataset(Dataset):
             if texts:
                 self.questions.append(question)
                 self.texts.append(texts)
+                # from run 4 here self.pairs needs to be appended, with all positives
+                # and all the functions below need to be adjusted to handle all
 
     def __len__(self):
         return len(self.questions)

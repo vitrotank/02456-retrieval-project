@@ -1,4 +1,6 @@
 import hydra
+from hydra.core.hydra_config import HydraConfig
+import torch
 from src.data_utils.corpus import Corpus
 from src.retrievers.tf_idf import TFIDF
 from src.retrievers.bm25 import BM25
@@ -29,6 +31,7 @@ def main(cfg):
                         for idx in range(corpus.val.num_rows)
                     ]
     
+    # SQUAD has to dedicated test set, so it needs to be adjusted for run 6 to be able to use
     test_queries =  [Query(corpus.test['question'][idx], 
                            id=corpus.test['query_id'][idx], 
                            relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
@@ -80,7 +83,13 @@ def main(cfg):
                   dpr.tokenizer,
                   epochs=cfg.training.epochs,
                   lr=cfg.training.lr)
+                  # retriaval pretrained requires query and document prefixes
     print("DPR trained.", flush=True)
+
+    ### Save the model weihgts
+    out = HydraConfig.get().runtime.output_dir
+    torch.save(dpr.query_encoder.state_dict(), f"{out}/query_encoder.pt")
+    torch.save(dpr.document_encoder.state_dict(), f"{out}/document_encoder.pt")
 
     ### Build DPR index with the trained weights
     print("Building DPR index...", flush=True)

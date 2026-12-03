@@ -46,6 +46,7 @@ class Trainer:
 
                 query_tokens = tokenizer(
                     list(questions),
+                    # adjust for prefixed lists if needed for the pretrained models
                     padding=True,
                     truncation=True,
                     max_length=min(64, query_encoder.max_len),
@@ -54,9 +55,10 @@ class Trainer:
 
                 passage_tokens = tokenizer(
                     list(passages),
+                    # adjust for prefixed lists if needed for the pretrained models
                     padding=True,
                     truncation=True,
-                    max_length=min(256, document_encoder.max_len),
+                    max_length=min(256, document_encoder.max_len),  # increase max lenght for the retriavel pretrained model
                     return_tensors="pt",
                 ).to(device)
 

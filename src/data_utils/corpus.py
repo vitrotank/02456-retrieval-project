@@ -20,7 +20,7 @@ class Corpus:
                 json.dump(self.relevant_ids, f)
             
             print(f'Saved {self.dataset_name} dataset to path {base_dir}/{self.dataset_name}.')
-            shutil.rmtree(f'{base_dir}/raw')
+            shutil.rmtree(f'{base_dir}/raw', ignore_errors=True)
         else:
             self.ds = load_from_disk(f'{base_dir}/{self.dataset_name}')
             with open(f'{base_dir}/{self.dataset_name}/relevant_ids.json', 'r') as f:

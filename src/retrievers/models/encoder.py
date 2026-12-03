@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from math import sqrt
+from transformers import AutoModel
 
 
 class EncoderLayer(nn.Module):
@@ -132,4 +133,33 @@ class TransformerEncoder(nn.Module):
 
         #return self.pool(x, attention_mask)
         # Normalize the vector so the scale is 1 - this will help in softmax
+        return F.normalize(self.pool(x, attention_mask), dim=-1)
+
+
+# For the pretrained models
+class PretrainedEncoder(nn.Module):
+    def __init__(self, model_name: str, pooling_type: str):
+        super().__init__()
+        self.encoder = AutoModel.from_pretrained(model_name)
+        self.encoder.gradient_checkpointing_enable()
+        self.pooling_type = pooling_type
+        self.max_len = self.encoder.config.max_position_embeddings
+
+    def pool(self, x, attention_mask):
+        if self.pooling_type == 'cls':
+            return x[:, 0, :]
+
+        elif self.pooling_type == 'max':
+            max_masked = x.masked_fill(attention_mask.unsqueeze(-1) == 0, float('-inf'))
+            return torch.max(max_masked, dim=1).values
+
+        elif self.pooling_type == 'mean':
+            masked_mean = torch.sum(x * attention_mask.unsqueeze(-1), dim=1) / torch.sum(attention_mask, dim=1, keepdim=True)
+            return masked_mean
+
+        else:
+            raise ValueError(f"Invalid pooling type: {self.pooling_type}. Choose from 'cls', 'max', or 'mean'.")
+
+    def forward(self, input_ids, attention_mask):
+        x = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
         return F.normalize(self.pool(x, attention_mask), dim=-1)

@@ -1,4 +1,6 @@
 from src.retrievers.models.encoder import TransformerEncoder
+# To use the pretrained ones replace the above with:
+# from src.retrievers.models.encoder import PretrainedEncoder
 from src.data_utils.dataset import DocumentDataset
 import torch
 from transformers import AutoTokenizer
@@ -27,7 +29,8 @@ class DPR:
         # Call this after training
         self.documents = DocumentDataset(documents).GetDocuments()
         texts = [document.GetText() for document in self.documents]
-        # One vector per document, same order as self.documents
+        # for the retriaval pretrained model increase the max length
+        # and add the prefixes to query and document texts
         self.document_embeddings = self.encodetexts(texts, self.document_encoder, max_length=256, batch_size=batch_size)
 
     @torch.no_grad()
@@ -37,6 +40,7 @@ class DPR:
         # Score queries in chunks, so the score matrix stays small for memory perfomance
         for start in range(0, len(queries), batch_size):
             chunk = queries[start:start + batch_size]
+            # Adjustment in case of prefixes
             query_embeddings = self.encodetexts(chunk, self.query_encoder, max_length=64)
             scores = query_embeddings @ self.document_embeddings.T
             top_indices = torch.topk(scores, k, dim=1).indices.tolist()
@@ -66,7 +70,11 @@ class DPR:
             pad_token_id=self.tokenizer.pad_token_id,
             pooling_type=self.cfg.model.pooling_type,
         ).to(self.device)
-        
+
+        # replace the above encoder setting when pretrained model is used
+        # in case of weight sharing add:
+        #   self.document_encoder = self.query_encoder 
+
         query_weights_path = self.cfg.model.get('query_encoder_weights_path', None)
         if self.cfg.model.get('query_encoder_weights_path', None):
             self.query_encoder.load_state_dict(torch.load(query_weights_path, map_location=self.device))
